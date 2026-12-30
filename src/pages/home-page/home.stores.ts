@@ -1,73 +1,58 @@
 // Dependencies
-import axios from "axios";
-import { useCallback } from "react";
-import { useImmer } from "use-immer";
+import { create } from "zustand";
 
 // Services
 import { restAPI } from "@/services/api";
 
 // Types
-import type {
-    AddressState,
-    AddressActions,
-    AddressStore,
-    AddressAddressData,
-} from "./home.types";
-import { addressBuilder } from "./home.helpers";
+import type { AddressAddressData, AddressStore } from "./home.types";
 
 const defaultState = {
-    address: {
-        data: undefined,
-        isLoading: true,
+    data: undefined,
+    isLoading: true,
+};
+
+export const useAddressStore = create<AddressStore>((set) => ({
+    addressState: defaultState,
+
+    clearState: () =>
+        set({
+            addressState: defaultState,
+        }),
+
+    checkAddress: async (cep) => {
+        try {
+            set((state) => ({
+                addressState: {
+                    ...state.addressState,
+                    isLoading: true,
+                },
+            }));
+
+            const response = await restAPI.get<AddressAddressData>(
+                `/${cep}/json`,
+            );
+
+            set((state) => ({
+                addressState: {
+                    ...state.addressState,
+                    data: response.data,
+                    isLoading: false,
+                },
+            }));
+
+            return true;
+        } catch (error) {
+            console.error("Error fetching address:", error);
+
+            set((state) => ({
+                addressState: {
+                    ...state.addressState,
+                    isLoading: false,
+                },
+            }));
+
+            return false;
+        }
     },
-};
-
-export const useAddressStore = (): AddressStore => {
-    const [state, setState] = useImmer<AddressState>(defaultState);
-
-    const clearState: AddressActions["clearState"] = useCallback(() => {
-        setState(defaultState);
-    }, [setState]);
-
-    const checkAddress: AddressActions["checkAddress"] = useCallback(
-        async (cep) => {
-            try {
-                setState((draft: AddressState) => {
-                    draft.address.isLoading = true;
-                });
-
-                const response = await restAPI.get<AddressAddressData>(
-                    `/${cep}/json`,
-                );
-
-                const formattedResponse = addressBuilder(response);
-
-                setState((draft: AddressState) => {
-                    draft.address.data = formattedResponse;
-                    draft.address.isLoading = false;
-                });
-
-                return true;
-            } catch (error) {
-                if (axios.isCancel(error)) {
-                    return false;
-                }
-
-                setState((draft: AddressState) => {
-                    draft.address.isLoading = false;
-                });
-
-                return false;
-            }
-        },
-        [setState],
-    );
-
-    return {
-        state,
-        actions: {
-            clearState,
-            checkAddress,
-        },
-    };
-};
+}));
