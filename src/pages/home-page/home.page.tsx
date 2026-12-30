@@ -11,14 +11,13 @@ import { Icon } from "@/components/elements/icon";
 import { Card } from "@/components/compositions/card";
 
 // Stores
-//import { useAddressStore } from "./home.stores";
+import { useAddressStore } from "./home.stores";
 
 export const Home: FunctionComponent = () => {
-    // const { state, actions } = useAddressStore();
+    const { addressState, checkAddress } = useAddressStore();
 
-    // const { address } = state;
-
-    // const { checkAddress } = actions;
+    // => Debug
+    console.log("addressState", !addressState ? "Loading..." : addressState);
 
     return (
         <HomePage
@@ -46,8 +45,20 @@ export const Home: FunctionComponent = () => {
                         />
                     }
                     formSectionCompositions={
-                        <form>
-                            <input type="text" placeholder="Informe o CEP" />
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+
+                                checkAddress(e.target.cep.value);
+                            }}
+                        >
+                            <input
+                                type="text"
+                                name="cep"
+                                placeholder="Informe o CEP"
+                            />
+
+                            <button type="submit">Consultar</button>
                         </form>
                     }
                 />
